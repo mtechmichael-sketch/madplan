@@ -11,8 +11,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="tema.css?v=0.38.1">
-<link rel="stylesheet" href="style.css?v=0.38.1">
+<link rel="stylesheet" href="tema.css?v=0.38.2">
+<link rel="stylesheet" href="style.css?v=0.38.2">
 </head>
 <body>
 
@@ -106,7 +106,7 @@
 <script>
 "use strict";
 const KEY = "mtech_madplan_v1";
-const VERSION = "0.38.1";
+const VERSION = "0.38.2";
 const DATA_VERSION = 25;   // 22: seks Nemlig-numre skiftet, 23: cheddar i blok (02-11), 24: hvidløg i fed, 25: styk-varer efter kilden (08-11)
 /* Retter der fandtes i v0.4.0. Alt nyere lægges ind ved opdatering —
    men kun én gang, så en ret du selv har slettet ikke dukker op igen. */
@@ -3110,7 +3110,11 @@ addEventListener("resize", nulstilIdle);
 
 temaPaa();
 basisAuto();
-vis("plan");
+/* Start på tomgangsskærmen på køkkentabletten (12-11): tabletten genindlæser af og
+   til siden af sig selv (Fully Kiosk/Android), og så sprang skærmen over på «Mad»
+   midt i aftensmaden. Samme betingelse som tomgangs-timeren; på en lille skærm eller
+   uden tomgang startes på «Mad» som før. */
+vis(S.tomgangMin && innerWidth >= 900 ? "tomgang" : "plan");
 nulstilIdle();
 hentFaelles();
 setInterval(hentFaelles, 6 * 3600000);   // tabletten står tændt i ugevis: hent ugens Nemlig-priser igen
