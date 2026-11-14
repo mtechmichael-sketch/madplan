@@ -11,8 +11,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="tema.css?v=0.38.2">
-<link rel="stylesheet" href="style.css?v=0.38.2">
+<link rel="stylesheet" href="tema.css?v=0.38.3">
+<link rel="stylesheet" href="style.css?v=0.38.3">
 </head>
 <body>
 
@@ -59,7 +59,7 @@
     <label class="f">Haves altid<select id="rAltid"><option value="0">Nej — skal købes</option><option value="1">Ja — står i skabet</option></select></label>
   </div>
   <p class="note">Holdbarheden er hvor mange dage varen er god efter du har købt den. Den styrer hvor hårdt systemet presser på for at få resten brugt.</p></div>
-  <footer><button class="btn ghost" value="cancel">Annullér</button><button class="btn" value="ok">Gem</button></footer>
+  <footer><button class="btn ghost" value="cancel" formnovalidate>Annullér</button><button class="btn" value="ok">Gem</button></footer>
 </form></dialog>
 
 <dialog id="dlgBasis"><form method="dialog">
@@ -72,14 +72,14 @@
     <label class="f">Sidst købt<input id="bSidst" type="date"></label>
   </div>
   <p class="note">Intervallet er hvor mange dage der typisk går, før varen skal købes igen. Lad «sidst købt» stå tom, hvis den skal med på næste indkøb.</p></div>
-  <footer><button class="btn ghost" value="cancel">Annullér</button><button class="btn" value="ok">Gem</button></footer>
+  <footer><button class="btn ghost" value="cancel" formnovalidate>Annullér</button><button class="btn" value="ok">Gem</button></footer>
 </form></dialog>
 <datalist id="bkats"><option value="Husholdning"><option value="Personlig pleje"><option value="Morgenmad og madpakker"></datalist>
 
 <dialog id="dlgRyd"><form method="dialog">
   <header>Er maden bestilt?</header>
   <div class="krop"><p class="note" id="rydTekst" style="margin:0"></p></div>
-  <footer><button class="btn ghost" value="cancel">Annullér</button><button class="btn" value="ok">Ja, bestilt</button></footer>
+  <footer><button class="btn ghost" value="cancel" formnovalidate>Annullér</button><button class="btn" value="ok">Ja, bestilt</button></footer>
 </form></dialog>
 
 <dialog id="dlgRet"><form method="dialog">
@@ -97,7 +97,7 @@
       <textarea id="dOpskrift" placeholder="Skær kyllingen i tern og løget i både.&#10;Brun kyllingen ved høj varme."></textarea>
     </label>
   </div>
-  <footer><button class="btn ghost" value="cancel">Annullér</button><button class="btn" value="ok">Gem</button></footer>
+  <footer><button class="btn ghost" value="cancel" formnovalidate>Annullér</button><button class="btn" value="ok">Gem</button></footer>
 </form></dialog>
 
 <datalist id="kats"></datalist>
@@ -106,7 +106,7 @@
 <script>
 "use strict";
 const KEY = "mtech_madplan_v1";
-const VERSION = "0.38.2";
+const VERSION = "0.38.3";
 const DATA_VERSION = 25;   // 22: seks Nemlig-numre skiftet, 23: cheddar i blok (02-11), 24: hvidløg i fed, 25: styk-varer efter kilden (08-11)
 /* Retter der fandtes i v0.4.0. Alt nyere lægges ind ved opdatering —
    men kun én gang, så en ret du selv har slettet ikke dukker op igen. */
