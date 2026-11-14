@@ -11,8 +11,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="tema.css?v=0.38.3">
-<link rel="stylesheet" href="style.css?v=0.38.3">
+<link rel="stylesheet" href="tema.css?v=0.39.0">
+<link rel="stylesheet" href="style.css?v=0.39.0">
 </head>
 <body>
 
@@ -106,7 +106,7 @@
 <script>
 "use strict";
 const KEY = "mtech_madplan_v1";
-const VERSION = "0.38.3";
+const VERSION = "0.39.0";
 const DATA_VERSION = 25;   // 22: seks Nemlig-numre skiftet, 23: cheddar i blok (02-11), 24: hvidløg i fed, 25: styk-varer efter kilden (08-11)
 /* Retter der fandtes i v0.4.0. Alt nyere lægges ind ved opdatering —
    men kun én gang, så en ret du selv har slettet ikke dukker op igen. */
@@ -1646,7 +1646,7 @@ function tegn(){
   document.getElementById("fHjem").setAttribute("aria-current", String(visning === "hjem"));
   V.innerHTML = ""; BAR.innerHTML = ""; BAR.hidden = true; V.className = "view";
   ({plan:sPlan, ret:sRet, liste:sListe, mere:sMere, retter:sRetter, raavarer:sRaavarer,
-  basis:sBasis, hjem:sHjem, kilde:sKilde, koeleskab:sKoeleskab}[visning] || sPlan)();
+  basis:sBasis, hjem:sHjem, kilde:sKilde, koeleskab:sKoeleskab, aula:sAula}[visning] || sPlan)();
   save();
 }
 
@@ -1812,6 +1812,50 @@ function restMrk(x){
   if(til < 0) return ["m-crit", "for gammel?"];
   const t = new Date(x.dato + "T12:00:00"); t.setDate(t.getDate() + h);
   return [til <= 2 ? "m-crit" : til <= 5 ? "m-warn" : "m-ok", "brug inden " + dagKort(iso(t))];
+}
+
+/* ---------- Nyt fra Aula (v0.39.0, 14-11) ----------
+   Pi'en læser Aulas notifikationsmails (POST :8100/api/aula) og sender kun
+   tidspunkt, slags og overskrift. Selve opslaget/beskeden står ikke i mailen -
+   den læses i Aula-appen. S.aulaSet = tidspunktet for den nyeste, man har set. */
+let AULA = {nyt: [], hentet: null, fejl: ""};
+async function hentAula(){
+  if(!(HOS_HA && haToken())) return;
+  try{
+    const r = await fetch(location.protocol + "//" + location.hostname + ":8100/api/aula", {
+      method: "POST", headers: {"Authorization": "Bearer " + haToken()}});
+    const s = await r.json().catch(() => ({}));
+    if(r.ok && Array.isArray(s.nyt)) AULA = {nyt: s.nyt, hentet: new Date(), fejl: ""};
+    else AULA.fejl = s.detail || "fejl " + r.status;
+  }catch(e){ AULA.fejl = "Kunne ikke nå Pi'en"; }
+  if(visning === "tomgang") tegnTomgang(); else if(visning === "aula") tegn();
+}
+function aulaUsete(){
+  return AULA.nyt.filter(x => x.tid > (S.aulaSet || "") && new Date(x.tid) > new Date(Date.now() - 3 * DAG));
+}
+function sAula(){
+  const tilbage = el("button","btn ghost");
+  tilbage.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Tilbage';
+  tilbage.onclick = () => vis("tomgang");
+  const hd = el("div","hint"); hd.style.marginBottom = "16px";
+  const nv = el("span",null,"Nyt fra Aula"); nv.style.fontSize = "20px"; nv.style.fontWeight = "700";
+  hd.append(tilbage, nv, el("span","sub","Den seneste uge · kun overskrifter – læs selve opslaget i Aula-appen"));
+  V.append(hd);
+  if(AULA.fejl && !AULA.nyt.length){ V.append(el("p","tom","Kunne ikke hente Aula: " + AULA.fejl)); return; }
+  if(!AULA.nyt.length){ V.append(el("p","tom", AULA.hentet ? "Intet nyt fra Aula den seneste uge." : "Henter …")); return; }
+  const forrige = S.aulaSet || "";
+  let dag = null;
+  AULA.nyt.forEach(x => {
+    const t = new Date(x.tid), k = iso(t);
+    if(k !== dag){ dag = k; V.append(el("div","eyebrow", dagKort(k))); }
+    const r = el("div","ing" + (x.tid > forrige ? " aula-ny" : ""));
+    r.append(el("span","num", String(t.getHours()).padStart(2,"0") + "." + String(t.getMinutes()).padStart(2,"0")),
+             el("span","d", x.slags === "opslag" ? "Opslag" : x.slags === "besked" ? "Besked" : x.slags.replace(/^./, c => c.toUpperCase())),
+             el("span","n", x.tekst));
+    V.append(r);
+  });
+  // set: mærkaten forsvinder, til der kommer noget nyt
+  if(AULA.nyt[0].tid > forrige){ S.aulaSet = AULA.nyt[0].tid; save(); }
 }
 
 function sKoeleskab(){
@@ -2829,6 +2873,17 @@ function tegnTomgang(){
     bl.onclick = () => { basisFra = "plan"; vis("basis"); };
     bj.append(bl);
   }
+  // Nyt fra Aula (v0.39.0, 14-11): kun overskrifter - Aula sender aldrig indholdet
+  // på mail. Vises til den er set (tryk = siden Aula), højst 3 døgn gamle linjer.
+  const aulaNy = aulaUsete();
+  if(aulaNy.length){
+    const al = el("button","tg-basis tg-aula");
+    al.append(el("span","tg-basis-t", "Nyt i Aula"));
+    al.append(el("span","tg-basis-v", aulaNy.slice(0, 2).map(x => x.tekst).join(" · ") +
+      (aulaNy.length > 2 ? " · + " + (aulaNy.length - 2) + " mere" : "")));
+    al.onclick = () => vis("aula");
+    bj.append(al);
+  }
   const kn = el("div","tg-knapper");
   [["Mad","plan"], ...(S.haUrl ? [["Home Assistant","hjem"]] : [])].forEach(([t, n]) => {
     const b = el("button","tg-knap", t); b.onclick = () => vis(n); kn.append(b);
@@ -3127,6 +3182,8 @@ setInterval(hentKalender, 5 * 60000);     // HA henter fra Google hvert kvarter;
 hentNemligKoeb();
 // Basisvarer på tur: tjek hver time - tabletten står tændt i ugevis
 setInterval(() => { if(basisAuto()){ if(visning === "tomgang") tegnTomgang(); save(); } }, 3600000);
+hentAula();
+setInterval(hentAula, 15 * 60000);      // Pi'en husker svaret 10 min; Aula sender nogle gange om dagen
 setInterval(hentNemligKoeb, 3 * 3600000); // Pi'en husker svaret en time; ordrer kommer et par gange om ugen
 </script>
 

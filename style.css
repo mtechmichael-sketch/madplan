@@ -553,6 +553,12 @@ td.v small.udsolgt{color:var(--crit);font-weight:700}
 .tg-basis-t{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#F3C86A;flex:none}
 .tg-basis-v{overflow:hidden;text-overflow:ellipsis}
 .tg-basis + .tg-knapper{margin-left:10px}
+/* Nyt fra Aula (v0.39.0): samme mærkat, blå. Står den efter basisvarerne, deles pladsen */
+.tg-aula{background:#1E2D3F;border-color:#34506E;max-width:40%}
+.tg-aula .tg-basis-t{color:#8EC1F0}
+.tg-basis + .tg-aula{margin-left:10px}
+.tg-aula + .tg-knapper{margin-left:10px}
+.ing.aula-ny .n{font-weight:700}
 
 /* Vælger «Nemlig | Andet sted» ved basisvarerne (v0.37.0) */
 .seg.sted{display:inline-flex;padding:3px;gap:2px;flex:none}
