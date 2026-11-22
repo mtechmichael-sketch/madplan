@@ -11,8 +11,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="tema.css?v=0.39.0">
-<link rel="stylesheet" href="style.css?v=0.39.0">
+<link rel="stylesheet" href="tema.css?v=0.39.1">
+<link rel="stylesheet" href="style.css?v=0.39.1">
 </head>
 <body>
 
@@ -106,7 +106,7 @@
 <script>
 "use strict";
 const KEY = "mtech_madplan_v1";
-const VERSION = "0.39.0";
+const VERSION = "0.39.1";
 const DATA_VERSION = 25;   // 22: seks Nemlig-numre skiftet, 23: cheddar i blok (02-11), 24: hvidløg i fed, 25: styk-varer efter kilden (08-11)
 /* Retter der fandtes i v0.4.0. Alt nyere lægges ind ved opdatering —
    men kun én gang, så en ret du selv har slettet ikke dukker op igen. */
@@ -1540,7 +1540,18 @@ setInterval(() => MANGLER_FOTO.clear(), 60 * 60000);  // prøv igen hver time (f
    fotoene lå der og svarede fint. En ret uden foto koster ét forsøg i timen. */
 const FOTO_FEJL = {};
 const fotoSrc = d => "billeder/" + d.id + ".jpg?v=" + VERSION + (FOTO_FEJL[d.id] ? "&f=" + FOTO_FEJL[d.id] : "");
-const fotoFejl = d => { FOTO_FEJL[d.id] = (FOTO_FEJL[d.id] || 0) + 1; MANGLER_FOTO.add(d.id); };
+/* Mange fejl på én gang er et netudfald, ikke manglende fotos (22-11: tabletten
+   genindlæste siden, mens wifi var ustabil, og viste motiver i timevis). Fra 5
+   fejl prøves der igen efter 5 minutter i stedet for en time. Alle retter har et
+   foto, så det sker kun ved netproblemer. Siden tegnes ikke om (det ville nulstille
+   rulning); tomgangsskærmen tegnes hvert minut, og Mad-siden ved næste tryk. */
+let fotoIgen = null;
+const fotoFejl = d => {
+  FOTO_FEJL[d.id] = (FOTO_FEJL[d.id] || 0) + 1;
+  MANGLER_FOTO.add(d.id);
+  if(MANGLER_FOTO.size >= 5 && !fotoIgen)
+    fotoIgen = setTimeout(() => { fotoIgen = null; MANGLER_FOTO.clear(); }, 5 * 60000);
+};
 function motivIStedet(d, klasse){
   const erstat = el("span", (klasse || "foto") + " uden");
   erstat.style.background = tileBg(d.id);
