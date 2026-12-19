@@ -611,3 +611,10 @@ td.v small.udsolgt{color:var(--crit);font-weight:700}
 :root[data-aarstid="vinter"] .tg-dag.idag{background:#2A3F55}
 :root[data-aarstid="vinter"] .tg-dag.idag .lab b{color:#B5D2EA}
 :root[data-aarstid="vinter"] .iaften .kort{background:linear-gradient(135deg,#263B50 0%,#1F3142 100%);border-color:#48627C}
+
+/* Nissehue paa uret (v0.42.0) - maal i em, saa den foelger urets stoerrelse */
+.huet{position:relative}
+.nissehue{position:absolute;left:50%;top:0;width:.66em;height:.506em;margin-left:-.36em;pointer-events:none;z-index:1;
+  transform-origin:50% 90%;transform:translateY(-.19em) rotate(-9deg);animation:huepaa .7s cubic-bezier(.3,1.5,.6,1);
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 92'%3E%3Cpath fill='%23C8372D' d='M12 72C16 40 34 12 62 8C84 5 102 18 108 44C98 36 92 35 88 37C94 48 98 60 99 72Z'/%3E%3Cpath fill='%23A52A22' d='M62 8C84 5 102 18 108 44C98 36 92 35 88 37C84 27 75 17 62 8Z'/%3E%3Cpath fill='none' stroke='%23A52A22' stroke-width='3' stroke-linecap='round' d='M34 44C40 34 48 28 56 26M52 58C56 48 62 42 70 40'/%3E%3Crect x='4' y='66' width='104' height='22' rx='11' fill='%23F7F5F0'/%3E%3Cpath fill='none' stroke='%23D9DDDB' stroke-width='3' stroke-linecap='round' d='M18 80C24 84 30 84 36 80M52 81C58 85 64 85 70 81M84 80C88 83 94 83 97 79'/%3E%3Ccircle cx='108' cy='49' r='11' fill='%23F7F5F0'/%3E%3Cpath fill='none' stroke='%23D9DDDB' stroke-width='2.5' stroke-linecap='round' d='M103 54C106 57 111 57 114 53'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat}
+@keyframes huepaa{from{transform:translateY(-.75em) rotate(14deg);opacity:0}to{transform:translateY(-.19em) rotate(-9deg);opacity:1}}

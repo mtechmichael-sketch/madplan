@@ -11,8 +11,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="tema.css?v=0.41.0">
-<link rel="stylesheet" href="style.css?v=0.41.0">
+<link rel="stylesheet" href="tema.css?v=0.42.0">
+<link rel="stylesheet" href="style.css?v=0.42.0">
 </head>
 <body>
 
@@ -106,7 +106,7 @@
 <script>
 "use strict";
 const KEY = "mtech_madplan_v1";
-const VERSION = "0.41.0";
+const VERSION = "0.42.0";
 const DATA_VERSION = 25;   // 22: seks Nemlig-numre skiftet, 23: cheddar i blok (02-11), 24: hvidløg i fed, 25: styk-varer efter kilden (08-11)
 /* Retter der fandtes i v0.4.0. Alt nyere lægges ind ved opdatering —
    men kun én gang, så en ret du selv har slettet ikke dukker op igen. */
@@ -967,6 +967,18 @@ function aarstidTekst(d){
   if(m === 12 && dag <= 26) return "Glædelig jul";
   if((m === 12 && dag === 31) || (m === 1 && dag === 1)) return "Godt nytår";
   return null;
+}
+/* Nissehue på et af urets fire cifre (v0.42.0), kun til jul. Den flytter til et
+   nyt ciffer hvert minut. Huen ligger absolut i en span om cifret, så uret
+   fylder nøjagtig det samme med og uden. */
+function nissehue(ur, nu){
+  if(document.documentElement.dataset.aarstid !== "jul") return;
+  const t = ur.textContent, pl = [...t].map((c, i) => /\d/.test(c) ? i : -1).filter(i => i >= 0);
+  if(!pl.length) return;
+  const i = pl[(nu.getHours() * 60 + nu.getMinutes()) % pl.length];
+  const c = el("span","huet", t[i]); c.append(el("i","nissehue"));
+  ur.textContent = "";
+  ur.append(t.slice(0, i), c, t.slice(i + 1));
 }
 /* Snevejr og (til jul) lyskæde over tomgangsskærmen. Bygges én gang og bliver
    stående, når skærmen tegnes forfra hvert minut. Sneen er 3 lag (v0.41.0) -
@@ -2925,6 +2937,7 @@ function tegnTomgang(){
   const gammel = T.querySelector(".tg-dage");   // husk hvor langt listen var rullet
   if(gammel) tgRul.pos = gammel.scrollTop;
   T.innerHTML = "";
+  aarstidPaa();
   const nu = new Date();
   // De næste 3 uger med i dag øverst - ikke mandag til søndag. Søndag aften
   // er det netop mandagen, man har brug for at se (27-09). De første 7 dage
@@ -2975,11 +2988,11 @@ function tegnTomgang(){
   bj.append(kn);
   T.append(bj);
   konfetti(fest.length > 0);
-  aarstidPaa();
   pynt(!fest.length);                  // på en fødselsdag er det konfettiens dag
 
   const v = el("div","tg-v");
   const ur = el("div","ur num", nu.toLocaleTimeString("da-DK",{hour:"2-digit",minute:"2-digit"}));
+  nissehue(ur, nu);
   v.append(ur, el("div","dato", nu.toLocaleDateString("da-DK",{weekday:"long",day:"numeric",month:"long"})
                     .replace(/^./, c => c.toUpperCase())));
   if(vejrFrisk() && VEJR.nu){
