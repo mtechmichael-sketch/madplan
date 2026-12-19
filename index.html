@@ -11,8 +11,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="tema.css?v=0.42.0">
-<link rel="stylesheet" href="style.css?v=0.42.0">
+<link rel="stylesheet" href="tema.css?v=0.43.0">
+<link rel="stylesheet" href="style.css?v=0.43.0">
 </head>
 <body>
 
@@ -106,7 +106,7 @@
 <script>
 "use strict";
 const KEY = "mtech_madplan_v1";
-const VERSION = "0.42.0";
+const VERSION = "0.43.0";
 const DATA_VERSION = 25;   // 22: seks Nemlig-numre skiftet, 23: cheddar i blok (02-11), 24: hvidløg i fed, 25: styk-varer efter kilden (08-11)
 /* Retter der fandtes i v0.4.0. Alt nyere lægges ind ved opdatering —
    men kun én gang, så en ret du selv har slettet ikke dukker op igen. */
@@ -940,18 +940,33 @@ function temaPaa(){
   aarstidPaa();
 }
 
-/* ---------- Årstid (v0.40.0, 19-12) ----------
-   Jul 1. december - 6. januar, vinter 7. januar - sidste februar, ellers intet.
+/* ---------- Årstid (v0.40.0, hele året fra v0.43.0) ----------
    Skifter selv: tomgangsskærmen kalder aarstidPaa() hvert minut. Under Mere kan
    den låses eller slås fra. Farverne står i tema.css, pynten i style.css. Al
    pynt ligger OVENPÅ (position:fixed/absolute) - panelerne har ikke et punkt
-   at give af på 1280x800. */
+   at give af på 1280x800. Samme datoer som HA's pakke aarstid.yaml. */
+const AARSTIDER = [["jul","Jul"],["nytaar","Nytår"],["vinter","Vinter"],["foraar","Forår"],["paaske","Påske"],
+  ["sommer","Sommer"],["efteraar","Efterår"],["halloween","Halloween"]];
+/* Påskedag (gregoriansk, Meeus/Jones/Butcher) */
+function paaskedag(y){
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4,
+    f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30,
+    i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451),
+    n = h + l - 7 * m + 114;
+  return new Date(y, Math.floor(n / 31) - 1, n % 31 + 1);
+}
 function aarstidNu(d){
   const v = S.aarstid || "auto";
   if(v !== "auto") return v === "fra" ? "" : v;
-  const m = d.getMonth() + 1, dag = d.getDate();
-  if(m === 12 || (m === 1 && dag <= 6)) return "jul";
-  return m <= 2 ? "vinter" : "";
+  const md = (d.getMonth() + 1) * 100 + d.getDate();
+  if(md === 1231 || md === 101) return "nytaar";
+  if(md >= 1201 || md <= 106) return "jul";
+  if(md < 301) return "vinter";
+  const tilPaaske = Math.round((paaskedag(d.getFullYear()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
+  if(tilPaaske <= 7 && tilPaaske >= -1) return "paaske";          // palmesøndag til 2. påskedag
+  if(md < 601) return "foraar";
+  if(md < 901) return "sommer";
+  return md >= 1025 && md <= 1031 ? "halloween" : "efteraar";
 }
 function aarstidPaa(){
   const a = aarstidNu(new Date()), r = document.documentElement;
@@ -960,19 +975,21 @@ function aarstidPaa(){
 }
 /* Teksten efter «Madplan» i topbjælken. null = den almindelige */
 function aarstidTekst(d){
-  if(aarstidNu(d) !== "jul") return null;
-  const m = d.getMonth() + 1, dag = d.getDate();
-  if(m === 12 && dag < 23) return (24 - dag) + " dage til juleaften";
-  if(m === 12 && dag === 23) return "I morgen er det juleaften";
-  if(m === 12 && dag <= 26) return "Glædelig jul";
-  if((m === 12 && dag === 31) || (m === 1 && dag === 1)) return "Godt nytår";
-  return null;
+  const a = aarstidNu(d), m = d.getMonth() + 1, dag = d.getDate();
+  if(a === "nytaar") return "Godt nytår";
+  if(a === "paaske") return "God påske";
+  if(a === "halloween") return dag === 31 && m === 10 ? "Glædelig halloween" : null;
+  if(m === 6 && dag === 23 && a) return "God sankthans";
+  if(a !== "jul" || m !== 12) return null;
+  if(dag < 23) return (24 - dag) + " dage til juleaften";
+  if(dag === 23) return "I morgen er det juleaften";
+  return dag <= 26 ? "Glædelig jul" : null;
 }
-/* Nissehue på et af urets fire cifre (v0.42.0), kun til jul. Den flytter til et
-   nyt ciffer hvert minut. Huen ligger absolut i en span om cifret, så uret
+/* Hue på et af urets fire cifre (v0.42.0): nissehue til jul, og hver årstid sin egen
+   (billedet vælges i style.css). Den flytter til et nyt ciffer hvert minut. Huen ligger absolut i en span om cifret, så uret
    fylder nøjagtig det samme med og uden. */
 function nissehue(ur, nu){
-  if(document.documentElement.dataset.aarstid !== "jul") return;
+  if(!document.documentElement.dataset.aarstid) return;
   const t = ur.textContent, pl = [...t].map((c, i) => /\d/.test(c) ? i : -1).filter(i => i >= 0);
   if(!pl.length) return;
   const i = pl[(nu.getHours() * 60 + nu.getMinutes()) % pl.length];
@@ -996,10 +1013,14 @@ function pynt(til){
   if(p) p.remove();
   if(!slags) return;
   p = el("div"); p.id = "pynt"; p.dataset.slags = slags; p.setAttribute("aria-hidden", "true");
-  for(let i = 1; i <= (ude ? 5 : 3); i++) p.append(el("div", "snelag l" + i));
-  p.append(el("div", "snedrive"));
-  if(a === "jul"){
-    const buer = 8, n = 32, farver = ["#F3C86A","#E2705E","#8FD0A5","#F5F1E8"];
+  const sne = a === "jul" || a === "vinter";
+  if(sne || ude) for(let i = 1; i <= (ude ? 5 : 3); i++) p.append(el("div", "snelag l" + i));
+  if(a && !sne && !ude) for(let i = 1; i <= 2; i++) p.append(el("div", "dryslag d" + i));   // blade, blomster ...
+  p.append(el("div", sne || (ude && !a) ? "snedrive" : "bund"));
+  const lys = {jul:["#F3C86A","#E2705E","#8FD0A5","#F5F1E8"], nytaar:["#F2CB6B","#F7E6B4","#BFC7E6","#F2CB6B"],
+    sommer:["#F6CF65","#E8695B","#6FA8DC","#8FD0A5"], halloween:["#F79A3E","#A77BC4","#F79A3E","#9CBF5A"]}[a];
+  if(lys){
+    const buer = 8, n = 32, farver = lys;
     const y = x => 3 + 11 * Math.sin(Math.PI * ((x * buer) % 1));
     let sti = "M0 3";
     for(let i = 0; i < buer; i++) sti += " Q" + ((i + .5) * 1000 / buer) + " 25 " + ((i + 1) * 1000 / buer) + " 3";
@@ -2738,14 +2759,13 @@ function sMere(){
     ts.append(b);
   });
   tk.append(ts);
-  tk.append(Object.assign(el("p","note","Årstid: «Følg kalenderen» giver jul fra 1. december og vinter fra 7. januar til og med februar."),{style:"margin:18px 0 12px"}));
-  const as = el("div","seg"); as.style.display = "inline-flex";
-  [["auto","Følg kalenderen"],["jul","Jul"],["vinter","Vinter"],["fra","Fra"]].forEach(([v,t]) => {
-    const b = el("button",null,t);
-    b.setAttribute("aria-current", String((S.aarstid||"auto") === v));
-    b.onclick = () => { S.aarstid = v; aarstidPaa(); tegn(); };
-    as.append(b);
+  tk.append(Object.assign(el("p","note","Årstid: «Følg kalenderen» skifter selv hele året, også til påske og halloween. Vælg en bestemt for at låse den eller for at se, hvordan den bliver."),{style:"margin:18px 0 12px"}));
+  const as = el("select");
+  [["auto","Følg kalenderen"],["fra","Ingen pynt"], ...AARSTIDER].forEach(([v,t]) => {
+    const o = el("option",null,t); o.value = v; o.selected = (S.aarstid||"auto") === v; as.append(o);
   });
+  as.setAttribute("aria-label","Årstid"); as.style.cssText = "max-width:320px;width:100%;min-height:48px;font-size:16px;padding:0 14px;border:1px solid var(--line-strong);border-radius:10px;background:var(--surface);color:var(--ink)";
+  as.onchange = () => { S.aarstid = as.value; aarstidPaa(); save(); tegn(); };
   tk.append(as); V.append(tk);
 
   const c = el("div","kort"); c.style.maxWidth = "620px";
