@@ -37,3 +37,34 @@
     --shadow:0 1px 2px rgba(0,0,0,.4), 0 6px 18px -10px rgba(0,0,0,.7);
   }
 }
+
+/* Aarstider (v0.40.0). data-aarstid saettes af appen: jul 1/12-6/1, vinter 7/1-februar.
+   Groen/gul/roed for ok, advarsel og fejl aendres IKKE. Al tekst er maalt til mindst 4,5:1. */
+:root[data-aarstid="jul"]{
+  --paper:#F5F1EA; --surface:#FFFDF9; --surface-2:#E9E6DB; --ink:#23261F; --muted:#5F6155;
+  --line:#DAD5C6; --line-strong:#948F7C; --accent:#2C5E45; --accent-ink:#FFFDF9; --accent-soft:#DFEBE2;
+}
+:root[data-aarstid="jul"][data-theme="dark"]{
+  --paper:#111A16; --surface:#1A2620; --surface-2:#24332B; --ink:#F5F1E8; --muted:#B3B5A3;
+  --line:#33453B; --line-strong:#62766A; --accent:#F0C56B; --accent-ink:#231B08; --accent-soft:#3A3119;
+}
+@media (prefers-color-scheme: dark){
+  :root[data-aarstid="jul"]:not([data-theme="light"]){
+  --paper:#111A16; --surface:#1A2620; --surface-2:#24332B; --ink:#F5F1E8; --muted:#B3B5A3;
+  --line:#33453B; --line-strong:#62766A; --accent:#F0C56B; --accent-ink:#231B08; --accent-soft:#3A3119;
+  }
+}
+:root[data-aarstid="vinter"]{
+  --paper:#F1F4F7; --surface:#FCFDFE; --surface-2:#E2E8EE; --ink:#1F262C; --muted:#55616B;
+  --line:#D0D9E1; --line-strong:#8593A0; --accent:#35607F; --accent-ink:#FCFDFE; --accent-soft:#DDE8F0;
+}
+:root[data-aarstid="vinter"][data-theme="dark"]{
+  --paper:#121820; --surface:#1B2430; --surface-2:#25303E; --ink:#EEF3F8; --muted:#A7B3C0;
+  --line:#33414F; --line-strong:#61738A; --accent:#9CC7E8; --accent-ink:#12202C; --accent-soft:#233A4D;
+}
+@media (prefers-color-scheme: dark){
+  :root[data-aarstid="vinter"]:not([data-theme="light"]){
+  --paper:#121820; --surface:#1B2430; --surface-2:#25303E; --ink:#EEF3F8; --muted:#A7B3C0;
+  --line:#33414F; --line-strong:#61738A; --accent:#9CC7E8; --accent-ink:#12202C; --accent-soft:#233A4D;
+  }
+}

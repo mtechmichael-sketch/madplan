@@ -11,8 +11,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="tema.css?v=0.39.1">
-<link rel="stylesheet" href="style.css?v=0.39.1">
+<link rel="stylesheet" href="tema.css?v=0.41.0">
+<link rel="stylesheet" href="style.css?v=0.41.0">
 </head>
 <body>
 
@@ -106,7 +106,7 @@
 <script>
 "use strict";
 const KEY = "mtech_madplan_v1";
-const VERSION = "0.39.1";
+const VERSION = "0.41.0";
 const DATA_VERSION = 25;   // 22: seks Nemlig-numre skiftet, 23: cheddar i blok (02-11), 24: hvidløg i fed, 25: styk-varer efter kilden (08-11)
 /* Retter der fandtes i v0.4.0. Alt nyere lægges ind ved opdatering —
    men kun én gang, så en ret du selv har slettet ikke dukker op igen. */
@@ -937,6 +937,70 @@ function temaPaa(){
   const t = S.tema || "auto";
   if(t === "auto") delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = (t === "moerk" ? "dark" : "light");
+  aarstidPaa();
+}
+
+/* ---------- Årstid (v0.40.0, 19-12) ----------
+   Jul 1. december - 6. januar, vinter 7. januar - sidste februar, ellers intet.
+   Skifter selv: tomgangsskærmen kalder aarstidPaa() hvert minut. Under Mere kan
+   den låses eller slås fra. Farverne står i tema.css, pynten i style.css. Al
+   pynt ligger OVENPÅ (position:fixed/absolute) - panelerne har ikke et punkt
+   at give af på 1280x800. */
+function aarstidNu(d){
+  const v = S.aarstid || "auto";
+  if(v !== "auto") return v === "fra" ? "" : v;
+  const m = d.getMonth() + 1, dag = d.getDate();
+  if(m === 12 || (m === 1 && dag <= 6)) return "jul";
+  return m <= 2 ? "vinter" : "";
+}
+function aarstidPaa(){
+  const a = aarstidNu(new Date()), r = document.documentElement;
+  if((r.dataset.aarstid || "") === a) return;
+  if(a) r.dataset.aarstid = a; else delete r.dataset.aarstid;
+}
+/* Teksten efter «Madplan» i topbjælken. null = den almindelige */
+function aarstidTekst(d){
+  if(aarstidNu(d) !== "jul") return null;
+  const m = d.getMonth() + 1, dag = d.getDate();
+  if(m === 12 && dag < 23) return (24 - dag) + " dage til juleaften";
+  if(m === 12 && dag === 23) return "I morgen er det juleaften";
+  if(m === 12 && dag <= 26) return "Glædelig jul";
+  if((m === 12 && dag === 31) || (m === 1 && dag === 1)) return "Godt nytår";
+  return null;
+}
+/* Snevejr og (til jul) lyskæde over tomgangsskærmen. Bygges én gang og bliver
+   stående, når skærmen tegnes forfra hvert minut. Sneen er 3 lag (v0.41.0) -
+   hvert lag er ET billede af mange fnug, der gentages og glider, så tabletten
+   kun flytter få flader i stedet for hundreder af fnug. Sner det udenfor
+   (vejret fra HA), kommer der 2 lag til, og det gælder hele året. */
+function snerDet(){
+  return S.aarstid !== "fra" && vejrFrisk() && !!VEJR.nu && /^snowy/.test(VEJR.nu.tilstand || "");
+}
+function pynt(til){
+  const a = til ? (document.documentElement.dataset.aarstid || "") : "", ude = til && snerDet();
+  const slags = a + (ude ? "+sne" : "");
+  let p = document.getElementById("pynt");
+  if(p && p.dataset.slags === slags) return;
+  if(p) p.remove();
+  if(!slags) return;
+  p = el("div"); p.id = "pynt"; p.dataset.slags = slags; p.setAttribute("aria-hidden", "true");
+  for(let i = 1; i <= (ude ? 5 : 3); i++) p.append(el("div", "snelag l" + i));
+  p.append(el("div", "snedrive"));
+  if(a === "jul"){
+    const buer = 8, n = 32, farver = ["#F3C86A","#E2705E","#8FD0A5","#F5F1E8"];
+    const y = x => 3 + 11 * Math.sin(Math.PI * ((x * buer) % 1));
+    let sti = "M0 3";
+    for(let i = 0; i < buer; i++) sti += " Q" + ((i + .5) * 1000 / buer) + " 25 " + ((i + 1) * 1000 / buer) + " 3";
+    const k = el("div","lyskaede");
+    k.innerHTML = '<svg viewBox="0 0 1000 24" preserveAspectRatio="none"><path d="' + sti + '" fill="none" stroke="#3F5A4B" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>';
+    for(let i = 0; i < n; i++){
+      const x = (i + .5) / n, b = el("i","paere");
+      b.style.cssText = "left:" + (x * 100).toFixed(2) + "%;top:" + y(x).toFixed(1) + "px;--f:" + farver[i % 4] + ";animation-delay:-" + (i % 4) * 1.2 + "s";
+      k.append(b);
+    }
+    p.append(k);
+  }
+  document.body.append(p);
 }
 
 /* Henter fælles data fra data/*.json når appen ligger på en server.
@@ -1638,7 +1702,7 @@ const BAR = document.getElementById("bar");
 
 function vis(n, arg){
   visning = n;
-  if(n !== "tomgang") konfetti(false);
+  if(n !== "tomgang"){ konfetti(false); pynt(false); }
   if(n === "ret" || n === "kilde") aabenRet = arg;
   document.getElementById("tomgang").classList.toggle("vis", n === "tomgang");
   document.getElementById("tomgang").setAttribute("aria-hidden", String(n !== "tomgang"));
@@ -2661,7 +2725,16 @@ function sMere(){
     b.onclick = () => { S.tema = v; temaPaa(); tegn(); };
     ts.append(b);
   });
-  tk.append(ts); V.append(tk);
+  tk.append(ts);
+  tk.append(Object.assign(el("p","note","Årstid: «Følg kalenderen» giver jul fra 1. december og vinter fra 7. januar til og med februar."),{style:"margin:18px 0 12px"}));
+  const as = el("div","seg"); as.style.display = "inline-flex";
+  [["auto","Følg kalenderen"],["jul","Jul"],["vinter","Vinter"],["fra","Fra"]].forEach(([v,t]) => {
+    const b = el("button",null,t);
+    b.setAttribute("aria-current", String((S.aarstid||"auto") === v));
+    b.onclick = () => { S.aarstid = v; aarstidPaa(); tegn(); };
+    as.append(b);
+  });
+  tk.append(as); V.append(tk);
 
   const c = el("div","kort"); c.style.maxWidth = "620px";
   c.append(el("div","eyebrow","Tomgangsskærm"),
@@ -2866,7 +2939,7 @@ function tegnTomgang(){
   const mrk = el("div","tg-brand");
   const fest = fodselsdage(nu);
   if(fest.length) mrk.append(el("span","tg-fest-tekst", "🎉 " + fest.join(" · ") + " 🎉"));
-  else mrk.append(el("span","tg-navn","Madplan"), el("span","tg-slogan","Ugens mad i huset"));
+  else mrk.append(el("span","tg-navn","Madplan"), el("span","tg-slogan", aarstidTekst(nu) || "Ugens mad i huset"));
   bj.append(mrk);
   // Basisvarer på tur (v0.27.0, 16-10): samme grænse som «på tur» på Basisvarer
   // (3 dage eller mindre, eller over tid). Varer der allerede er krydset af til
@@ -2902,6 +2975,8 @@ function tegnTomgang(){
   bj.append(kn);
   T.append(bj);
   konfetti(fest.length > 0);
+  aarstidPaa();
+  pynt(!fest.length);                  // på en fødselsdag er det konfettiens dag
 
   const v = el("div","tg-v");
   const ur = el("div","ur num", nu.toLocaleTimeString("da-DK",{hour:"2-digit",minute:"2-digit"}));
